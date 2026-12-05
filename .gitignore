@@ -1,0 +1,19 @@
+
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Database files
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+npm-debug.log*
+
+# System files
+.DS_Store
