@@ -1,6 +1,25 @@
 
 require("dotenv").config();
 
+// ========================================
+// STARTUP DIAGNOSTICS
+// ========================================
+
+console.log("[STARTUP] dotenv loaded");
+console.log("[STARTUP] NODE_ENV:", process.env.NODE_ENV);
+console.log("[STARTUP] PORT:", process.env.PORT || "not provided");
+console.log(
+  "[STARTUP] SESSION_SECRET configured:",
+  Boolean(
+    process.env.SESSION_SECRET &&
+    process.env.SESSION_SECRET.length >= 32
+  )
+);
+
+// ========================================
+// IMPORT MODULES
+// ========================================
+
 const express = require("express");
 const session = require("express-session");
 const SQLiteStoreFactory = require("connect-sqlite3")(session);
@@ -12,6 +31,8 @@ const rateLimit = require("express-rate-limit");
 const { Resend } = require("resend");
 const path = require("path");
 const fs = require("fs");
+
+console.log("[STARTUP] All modules loaded");
 
 const app = express();
 
@@ -59,6 +80,8 @@ if (
 const dataDir = path.join(__dirname, "data");
 
 fs.mkdirSync(dataDir, { recursive: true });
+
+console.log("[STARTUP] Data directory ready");
 
 // ========================================
 // RESEND API / OTP EMAIL
@@ -138,12 +161,16 @@ async function sendOtpEmail(recipient, otp) {
 // DATABASE CONNECTION
 // ========================================
 
+console.log("[STARTUP] Opening SQLite database...");
+
 const db = new Database(
   path.join(dataDir, "cloudauth.sqlite")
 );
 
 db.pragma("journal_mode = WAL");
 db.pragma("foreign_keys = ON");
+
+console.log("[STARTUP] SQLite database initialized");
 
 // ========================================
 // DATABASE TABLES
@@ -178,6 +205,8 @@ db.exec(`
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 `);
+
+console.log("[STARTUP] Database tables ready");
 
 // ========================================
 // MALAYSIA TIME FORMATTER
@@ -264,6 +293,8 @@ app.use(session({
     path: "/"
   }
 }));
+
+console.log("[STARTUP] Session middleware configured");
 
 // ========================================
 // DISABLE PAGE CACHING
@@ -535,9 +566,7 @@ app.post("/api/login", authLimiter, async (req, res) => {
     });
   }
 
-  // ====================================
   // CHECK TRUSTED DEVICE
-  // ====================================
 
   const cookieHeader = req.headers.cookie || "";
 
@@ -565,9 +594,7 @@ app.post("/api/login", authLimiter, async (req, res) => {
       hashToken(deviceToken)
     );
 
-  // ====================================
   // RECOGNISED TRUSTED DEVICE
-  // ====================================
 
   if (trusted) {
     db.prepare(`
@@ -619,9 +646,7 @@ app.post("/api/login", authLimiter, async (req, res) => {
     });
   }
 
-  // ====================================
   // NEW DEVICE: CREATE OTP SESSION
-  // ====================================
 
   req.session.pendingUser = {
     id: user.id,
@@ -637,7 +662,6 @@ app.post("/api/login", authLimiter, async (req, res) => {
   ).toString();
 
   req.session.otpExpires = Date.now() + OTP_TIMEOUT;
-
   req.session.otpAttempts = 0;
 
   req.session.save(async saveError => {
@@ -704,10 +728,6 @@ app.post("/api/verify-otp", authLimiter, (req, res) => {
 
   const supplied = String(req.body.otp || "");
 
-  // ====================================
-  // CHECK OTP EXPIRATION
-  // ====================================
-
   if (Date.now() > req.session.otpExpires) {
     delete req.session.otp;
     delete req.session.otpExpires;
@@ -721,10 +741,6 @@ app.post("/api/verify-otp", authLimiter, (req, res) => {
       });
     });
   }
-
-  // ====================================
-  // CHECK OTP FORMAT AND VALUE
-  // ====================================
 
   if (
     !/^\d{6}$/.test(supplied) ||
@@ -766,10 +782,6 @@ app.post("/api/verify-otp", authLimiter, (req, res) => {
   const device = req.session.pendingDevice;
   const trustDevice = req.body.trustDevice === true;
 
-  // ====================================
-  // REGENERATE SESSION AFTER MFA
-  // ====================================
-
   req.session.regenerate(err => {
     if (err) {
       return res.status(500).json({
@@ -788,10 +800,6 @@ app.post("/api/verify-otp", authLimiter, (req, res) => {
           error: "Could not save session."
         });
       }
-
-      // ==================================
-      // REGISTER TRUSTED DEVICE
-      // ==================================
 
       try {
         if (trustDevice) {
@@ -960,8 +968,15 @@ app.get("*", (req, res) => {
 // START SERVER
 // ========================================
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`CloudAuth running on port ${PORT}`);
-  console.log(`Display timezone: ${TIME_ZONE}`);
-  console.log("Session inactivity timeout: 15 minutes");
+console.log("[STARTUP] Starting Express server...");
+
+const server = app.listen(PORT, "0.0.0.0", () => {
+  console.log(`[STARTUP] CloudAuth running on port ${PORT}`);
+  console.log(`[STARTUP] Display timezone: ${TIME_ZONE}`);
+  console.log("[STARTUP] Session inactivity timeout: 15 minutes");
+});
+
+server.on("error", (error) => {
+  console.error("[STARTUP] Server error:", error);
+  process.exit(1);
 });
