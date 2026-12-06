@@ -1,23 +1,27 @@
 
+console.log("CloudAuth: server.js is starting...");
+
+process.on("uncaughtException", (error) => {
+  console.error("FATAL STARTUP ERROR:", error);
+  process.exit(1);
+});
+
+process.on("unhandledRejection", (reason) => {
+  console.error("UNHANDLED REJECTION:", reason);
+});
+
 require("dotenv").config();
 
-// ========================================
-// STARTUP DIAGNOSTICS
-// ========================================
-
-console.log("[STARTUP] dotenv loaded");
-console.log("[STARTUP] NODE_ENV:", process.env.NODE_ENV);
-console.log("[STARTUP] PORT:", process.env.PORT || "not provided");
+console.log("CloudAuth: environment loaded");
+console.log("CloudAuth: NODE_ENV =", process.env.NODE_ENV);
+console.log("CloudAuth: PORT =", process.env.PORT || "(platform default)");
 console.log(
-  "[STARTUP] SESSION_SECRET configured:",
-  Boolean(
-    process.env.SESSION_SECRET &&
-    process.env.SESSION_SECRET.length >= 32
-  )
+  "CloudAuth: SESSION_SECRET length =",
+  process.env.SESSION_SECRET?.length || 0
 );
 
 // ========================================
-// IMPORT MODULES
+// IMPORT DEPENDENCIES
 // ========================================
 
 const express = require("express");
@@ -32,17 +36,17 @@ const { Resend } = require("resend");
 const path = require("path");
 const fs = require("fs");
 
-console.log("[STARTUP] All modules loaded");
+console.log("CloudAuth: dependencies loaded");
+
+// ========================================
+// APPLICATION CONFIGURATION
+// ========================================
 
 const app = express();
 
-// ========================================
-// ENVIRONMENT CONFIGURATION
-// ========================================
-
 app.set("trust proxy", 1);
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const isProduction = process.env.NODE_ENV === "production";
 
 const TIME_ZONE = "Asia/Kuala_Lumpur";
@@ -50,13 +54,14 @@ const TIME_ZONE = "Asia/Kuala_Lumpur";
 const SESSION_TIMEOUT = 15 * 60 * 1000;
 const OTP_TIMEOUT = 5 * 60 * 1000;
 
-const SESSION_SECRET = process.env.SESSION_SECRET ||
+const SESSION_SECRET =
+  process.env.SESSION_SECRET ||
   "development-only-change-this-secret";
 
 if (
   isProduction &&
   (!process.env.SESSION_SECRET ||
-   process.env.SESSION_SECRET.length < 32)
+    process.env.SESSION_SECRET.length < 32)
 ) {
   throw new Error(
     "Production requires a SESSION_SECRET of at least 32 characters."
@@ -66,12 +71,14 @@ if (
 if (
   !isProduction &&
   (!process.env.SESSION_SECRET ||
-   process.env.SESSION_SECRET.length < 32)
+    process.env.SESSION_SECRET.length < 32)
 ) {
   console.warn(
     "WARNING: Set SESSION_SECRET to a random value of at least 32 characters."
   );
 }
+
+console.log("CloudAuth: application configuration loaded");
 
 // ========================================
 // DATA DIRECTORY
@@ -81,7 +88,7 @@ const dataDir = path.join(__dirname, "data");
 
 fs.mkdirSync(dataDir, { recursive: true });
 
-console.log("[STARTUP] Data directory ready");
+console.log("CloudAuth: data directory ready:", dataDir);
 
 // ========================================
 // RESEND API / OTP EMAIL
@@ -161,7 +168,7 @@ async function sendOtpEmail(recipient, otp) {
 // DATABASE CONNECTION
 // ========================================
 
-console.log("[STARTUP] Opening SQLite database...");
+console.log("CloudAuth: connecting to SQLite database...");
 
 const db = new Database(
   path.join(dataDir, "cloudauth.sqlite")
@@ -170,11 +177,13 @@ const db = new Database(
 db.pragma("journal_mode = WAL");
 db.pragma("foreign_keys = ON");
 
-console.log("[STARTUP] SQLite database initialized");
+console.log("CloudAuth: SQLite database connected");
 
 // ========================================
 // DATABASE TABLES
 // ========================================
+
+console.log("CloudAuth: creating database tables...");
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
@@ -206,7 +215,7 @@ db.exec(`
   );
 `);
 
-console.log("[STARTUP] Database tables ready");
+console.log("CloudAuth: database tables ready");
 
 // ========================================
 // MALAYSIA TIME FORMATTER
@@ -267,9 +276,13 @@ app.use(express.urlencoded({
   limit: "20kb"
 }));
 
+console.log("CloudAuth: security middleware configured");
+
 // ========================================
 // SESSION CONFIGURATION
 // ========================================
+
+console.log("CloudAuth: configuring session store...");
 
 app.use(session({
   store: new SQLiteStoreFactory({
@@ -294,7 +307,7 @@ app.use(session({
   }
 }));
 
-console.log("[STARTUP] Session middleware configured");
+console.log("CloudAuth: session middleware configured");
 
 // ========================================
 // DISABLE PAGE CACHING
@@ -319,6 +332,8 @@ app.use((req, res, next) => {
 app.use(express.static(
   path.join(__dirname, "public")
 ));
+
+console.log("CloudAuth: static files configured");
 
 // ========================================
 // LOGIN RATE LIMITER
@@ -662,6 +677,7 @@ app.post("/api/login", authLimiter, async (req, res) => {
   ).toString();
 
   req.session.otpExpires = Date.now() + OTP_TIMEOUT;
+
   req.session.otpAttempts = 0;
 
   req.session.save(async saveError => {
@@ -728,6 +744,8 @@ app.post("/api/verify-otp", authLimiter, (req, res) => {
 
   const supplied = String(req.body.otp || "");
 
+  // CHECK OTP EXPIRATION
+
   if (Date.now() > req.session.otpExpires) {
     delete req.session.otp;
     delete req.session.otpExpires;
@@ -741,6 +759,8 @@ app.post("/api/verify-otp", authLimiter, (req, res) => {
       });
     });
   }
+
+  // CHECK OTP FORMAT AND VALUE
 
   if (
     !/^\d{6}$/.test(supplied) ||
@@ -782,6 +802,8 @@ app.post("/api/verify-otp", authLimiter, (req, res) => {
   const device = req.session.pendingDevice;
   const trustDevice = req.body.trustDevice === true;
 
+  // REGENERATE SESSION AFTER MFA
+
   req.session.regenerate(err => {
     if (err) {
       return res.status(500).json({
@@ -800,6 +822,8 @@ app.post("/api/verify-otp", authLimiter, (req, res) => {
           error: "Could not save session."
         });
       }
+
+      // REGISTER TRUSTED DEVICE
 
       try {
         if (trustDevice) {
@@ -968,15 +992,20 @@ app.get("*", (req, res) => {
 // START SERVER
 // ========================================
 
-console.log("[STARTUP] Starting Express server...");
+console.log("CloudAuth: registering routes complete");
+console.log("CloudAuth: attempting to start HTTP server...");
+console.log("CloudAuth: requested port =", PORT);
 
 const server = app.listen(PORT, "0.0.0.0", () => {
-  console.log(`[STARTUP] CloudAuth running on port ${PORT}`);
-  console.log(`[STARTUP] Display timezone: ${TIME_ZONE}`);
-  console.log("[STARTUP] Session inactivity timeout: 15 minutes");
+  console.log("========================================");
+  console.log("CloudAuth successfully started!");
+  console.log("Listening on port:", PORT);
+  console.log("Display timezone:", TIME_ZONE);
+  console.log("Session inactivity timeout: 15 minutes");
+  console.log("========================================");
 });
 
 server.on("error", (error) => {
-  console.error("[STARTUP] Server error:", error);
+  console.error("HTTP SERVER ERROR:", error);
   process.exit(1);
 });
