@@ -71,7 +71,7 @@ console.log("CloudAuth: production =", IS_PRODUCTION);
 // DATA DIRECTORY
 // ========================================
 
-const dataDir = path.join(__dirname, "data");
+const dataDir = process.env.DATA_DIR || path.join(__dirname, "data");
 
 fs.mkdirSync(dataDir, { recursive: true });
 
