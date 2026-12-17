@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,94 +6,572 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="CloudAuth adaptive authentication demonstration for BYOD and cloud environments.">
   <title>CloudAuth — Adaptive Authentication</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
+
+  <style>
+    .password-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .password-wrapper input {
+      width: 100%;
+      padding-right: 70px;
+    }
+
+    .password-toggle {
+      position: absolute;
+      right: 12px;
+      border: none;
+      background: transparent;
+      color: #52647a;
+      cursor: pointer;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px;
+    }
+
+    .password-toggle:hover {
+      color: #2563eb;
+    }
+
+    .password-error {
+      color: #dc2626;
+      font-size: 13px;
+      margin-top: 5px;
+    }
+  </style>
 </head>
+
 <body>
   <div class="app-shell">
+
     <aside class="sidebar">
-      <a class="brand" href="#"><span class="brand-mark">C</span><span>cloud<span class="brand-light">auth</span></span></a>
+      <a class="brand" href="#">
+        <span class="brand-mark">C</span>
+        <span>cloud<span class="brand-light">auth</span></span>
+      </a>
+
       <div class="side-label">WORKSPACE</div>
+
       <a class="nav-item active" href="#"><span>▦</span> Overview</a>
       <a class="nav-item" href="#devices"><span>▣</span> Trusted devices</a>
       <a class="nav-item" href="#activity"><span>◷</span> Security activity</a>
+
       <div class="sidebar-bottom">
-        <div class="help-card"><div class="help-icon">✳</div><strong>Stay protected</strong><p>Verify every sign-in. Trust no device by default.</p></div>
-        <div class="profile-mini"><div class="avatar">CA</div><div><strong>CloudAuth Demo</strong><small>Student project</small></div></div>
+        <div class="help-card">
+          <div class="help-icon">✳</div>
+          <strong>Stay protected</strong>
+          <p>Verify every sign-in. Trust no device by default.</p>
+        </div>
+
+        <div class="profile-mini">
+          <div class="avatar">CA</div>
+          <div>
+            <strong>CloudAuth</strong>
+            <small>Student project</small>
+          </div>
+        </div>
       </div>
     </aside>
 
     <main class="main">
+
       <header class="topbar">
-        <div><div class="eyebrow">SECURITY WORKSPACE</div><h1>Authentication overview</h1></div>
-        <div class="top-actions"><span class="secure-pill"><i></i> Secure environment</span><button id="logoutBtn" class="button button-outline hidden">Sign out ↗</button></div>
+        <div>
+          <div class="eyebrow">SECURITY WORKSPACE</div>
+          <h1>Authentication overview</h1>
+        </div>
+
+        <div class="top-actions">
+          <span class="secure-pill"><i></i> Secure environment</span>
+          <button id="logoutBtn" class="button button-outline hidden">Sign out ↗</button>
+        </div>
       </header>
 
+      <!-- LOGIN AND REGISTRATION -->
       <section id="authView" class="auth-layout">
+
         <div class="welcome-panel">
-          <div class="welcome-tag"><span>✦</span> IDENTITY-FIRST SECURITY</div>
+          <div class="welcome-tag">
+            <span>✦</span> IDENTITY-FIRST SECURITY
+          </div>
+
           <h2>One identity.<br><em>Safer access.</em></h2>
-          <p>Protect your cloud workspace with adaptive authentication that responds to the device you use.</p>
-          <div class="feature-line"><span class="feature-icon">✓</span><span><strong>Multi-factor verification</strong><small>An extra layer beyond your password</small></span></div>
-          <div class="feature-line"><span class="feature-icon">⌘</span><span><strong>Device-aware access</strong><small>Recognise trusted devices and challenge new ones</small></span></div>
-          <div class="feature-line"><span class="feature-icon">◈</span><span><strong>Session protection</strong><small>Keep track of active access</small></span></div>
-          <div class="welcome-foot">BUILT FOR BYOD &amp; CLOUD COMPUTING</div>
+
+          <p>
+            Protect your cloud workspace with adaptive authentication
+            that responds to the device you use.
+          </p>
+
+          <div class="feature-line">
+            <span class="feature-icon">✓</span>
+            <span>
+              <strong>Multi-factor verification</strong>
+              <small>An extra layer beyond your password</small>
+            </span>
+          </div>
+
+          <div class="feature-line">
+            <span class="feature-icon">⌘</span>
+            <span>
+              <strong>Device-aware access</strong>
+              <small>Recognise trusted devices and challenge new ones</small>
+            </span>
+          </div>
+
+          <div class="feature-line">
+            <span class="feature-icon">◈</span>
+            <span>
+              <strong>Session protection</strong>
+              <small>Keep track of active access</small>
+            </span>
+          </div>
+
+          <div class="welcome-foot">
+            BUILT FOR BYOD &amp; CLOUD COMPUTING
+          </div>
         </div>
+
         <div class="auth-card">
+
+          <!-- LOGIN FORM -->
           <div id="loginForm">
-            <div class="card-icon">↗</div><div class="eyebrow">WELCOME BACK</div><h2>Sign in to CloudAuth</h2><p class="muted">Use your account to access the secure workspace.</p>
+
+            <div class="card-icon">↗</div>
+            <div class="eyebrow">WELCOME BACK</div>
+
+            <h2>Sign in to CloudAuth</h2>
+
+            <p class="muted">
+              Use your account to access the secure workspace.
+            </p>
+
             <form id="login" class="form">
-              <label>Email address<input name="email" type="email" placeholder="you@example.com" autocomplete="username" required></label>
-              <label>Password<input name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required></label>
-              <button class="button button-primary full" type="submit">Continue securely <span>→</span></button>
+
+              <label>
+                Email address
+                <input
+                  name="email"
+                  type="email"
+                  placeholder="you@example.com"
+                  autocomplete="username"
+                  required
+                >
+              </label>
+
+              <label>
+                Password
+
+                <div class="password-wrapper">
+                  <input
+                    name="password"
+                    type="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                  >
+
+                  <button
+                    type="button"
+                    class="password-toggle"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                  >Show</button>
+                </div>
+              </label>
+
+              <button class="button button-primary full" type="submit">
+                Continue securely <span>→</span>
+              </button>
+
             </form>
+
             <div class="form-message" id="loginMessage" role="status"></div>
-            <div class="switch-auth">New to CloudAuth? <button id="showRegister" class="text-button">Create an account</button></div>
+
+            <div class="switch-auth">
+              New to CloudAuth?
+              <button id="showRegister" class="text-button">
+                Create an account
+              </button>
+            </div>
+
           </div>
+
+          <!-- REGISTRATION FORM -->
           <div id="registerForm" class="hidden">
-            <div class="card-icon">✚</div><div class="eyebrow">GET STARTED</div><h2>Create your account</h2><p class="muted">Set up your CloudAuth identity.</p>
+
+            <div class="card-icon">✚</div>
+            <div class="eyebrow">GET STARTED</div>
+
+            <h2>Create your account</h2>
+
+            <p class="muted">
+              Set up your CloudAuth identity.
+            </p>
+
             <form id="register" class="form">
-              <label>Full name<input name="name" type="text" placeholder="Your name" required minlength="2"></label>
-              <label>Email address<input name="email" type="email" placeholder="you@example.com" required></label>
-              <label>Password<input name="password" type="password" placeholder="At least 10 characters" required minlength="10"></label>
-              <button class="button button-primary full" type="submit">Create account <span>→</span></button>
+
+              <label>
+                Full name
+                <input
+                  name="name"
+                  type="text"
+                  placeholder="Your name"
+                  required
+                  minlength="2"
+                >
+              </label>
+
+              <label>
+                Email address
+                <input
+                  name="email"
+                  type="email"
+                  placeholder="you@example.com"
+                  required
+                  autocomplete="email"
+                >
+              </label>
+
+              <label>
+                Password
+
+                <div class="password-wrapper">
+                  <input
+                    name="password"
+                    type="password"
+                    placeholder="At least 10 characters"
+                    required
+                    minlength="10"
+                    autocomplete="new-password"
+                  >
+
+                  <button
+                    type="button"
+                    class="password-toggle"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                  >Show</button>
+                </div>
+              </label>
+
+              <label>
+                Confirm Password
+
+                <div class="password-wrapper">
+                  <input
+                    name="confirmPassword"
+                    type="password"
+                    placeholder="Re-enter your password"
+                    required
+                    minlength="10"
+                    autocomplete="new-password"
+                  >
+
+                  <button
+                    type="button"
+                    class="password-toggle"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                  >Show</button>
+                </div>
+              </label>
+
+              <div
+                id="passwordMatchMessage"
+                class="password-error"
+                role="status"
+                aria-live="polite"
+              ></div>
+
+              <button class="button button-primary full" type="submit">
+                Create account <span>→</span>
+              </button>
+
             </form>
+
             <div class="form-message" id="registerMessage" role="status"></div>
-            <div class="switch-auth">Already registered? <button id="showLogin" class="text-button">Sign in</button></div>
+
+            <div class="switch-auth">
+              Already registered?
+              <button id="showLogin" class="text-button">
+                Sign in
+              </button>
+            </div>
+
           </div>
+
+          <!-- OTP VERIFICATION FORM -->
           <div id="otpForm" class="hidden">
-            <div class="card-icon">✳</div><div class="eyebrow">ADDITIONAL VERIFICATION</div><h2>Verify this device</h2><p class="muted">This device is not recognised. Enter the six-digit verification code sent to your registered email address. The code expires in 5 minutes.</p>
+
+            <div class="card-icon">✳</div>
+            <div class="eyebrow">ADDITIONAL VERIFICATION</div>
+
+            <h2>Verify this device</h2>
+
+            <p class="muted">
+              This device is not recognised. Enter the six-digit
+              verification code sent to your registered email address.
+              The code expires in 5 minutes.
+            </p>
+
             <form id="verify" class="form">
-              <label>One-time password<input name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required></label>
-              <label class="check-label"><input type="checkbox" name="trustDevice"> Trust this device for future sign-ins</label>
-              <button class="button button-primary full" type="submit">Verify identity <span>→</span></button>
+
+              <label>
+                One-time password
+                <input
+                  name="otp"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  maxlength="6"
+                  pattern="[0-9]{6}"
+                  placeholder="000000"
+                  required
+                >
+              </label>
+
+              <label class="check-label">
+                <input type="checkbox" name="trustDevice">
+                Trust this device for future sign-ins
+              </label>
+
+              <button class="button button-primary full" type="submit">
+                Verify identity <span>→</span>
+              </button>
+
             </form>
+
             <div class="form-message" id="otpMessage" role="status"></div>
-            <div class="switch-auth"><button id="cancelOtp" class="text-button">Back to sign in</button></div>
+
+            <div class="switch-auth">
+              <button id="cancelOtp" class="text-button">
+                Back to sign in
+              </button>
+            </div>
+
           </div>
-          <div class="card-note"><span>▣</span> Your session is protected with secure, server-side authentication.</div>
+
+          <div class="card-note">
+            <span>▣</span>
+            Your session is protected with secure, server-side authentication.
+          </div>
+
         </div>
       </section>
 
+      <!-- DASHBOARD -->
       <section id="dashboardView" class="hidden">
-        <div class="greeting-row"><div><div class="eyebrow">YOUR CLOUD WORKSPACE</div><h2>Welcome, <span id="userName">there</span>.</h2><p class="muted">Your identity and device security at a glance.</p></div><span class="verified-badge">✓ Identity verified</span></div>
+
+        <div class="greeting-row">
+          <div>
+            <div class="eyebrow">YOUR CLOUD WORKSPACE</div>
+            <h2>Welcome, <span id="userName">there</span>.</h2>
+            <p class="muted">Your identity and device security at a glance.</p>
+          </div>
+
+          <span class="verified-badge">✓ Identity verified</span>
+        </div>
+
         <div class="stat-grid">
-          <article class="stat-card"><div class="stat-top"><span>AUTHENTICATION</span><span class="stat-icon">◈</span></div><div class="stat-value">MFA <span class="good-dot"></span></div><p>Additional verification enabled for new devices</p></article>
-          <article class="stat-card"><div class="stat-top"><span>TRUSTED DEVICES</span><span class="stat-icon">▣</span></div><div class="stat-value" id="deviceCount">0</div><p>Devices approved for future access</p></article>
-          <article class="stat-card"><div class="stat-top"><span>SESSION STATUS</span><span class="stat-icon">◷</span></div><div class="stat-value">Active <span class="good-dot"></span></div><p>Session timeout: 30 minutes of inactivity</p></article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>AUTHENTICATION</span>
+              <span class="stat-icon">◈</span>
+            </div>
+            <div class="stat-value">MFA <span class="good-dot"></span></div>
+            <p>Additional verification enabled for new devices</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>TRUSTED DEVICES</span>
+              <span class="stat-icon">▣</span>
+            </div>
+            <div class="stat-value" id="deviceCount">0</div>
+            <p>Devices approved for future access</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>SESSION STATUS</span>
+              <span class="stat-icon">◷</span>
+            </div>
+            <div class="stat-value">Active <span class="good-dot"></span></div>
+            <p>Session timeout: 30 minutes of inactivity</p>
+          </article>
+
         </div>
+
         <div class="content-grid">
-          <section class="panel" id="devices"><div class="panel-heading"><div><div class="eyebrow">DEVICE MANAGEMENT</div><h3>Trusted devices</h3></div><span class="subtle-tag">BYOD CONTROL</span></div><p class="muted small">Devices you have explicitly trusted after successful OTP verification.</p><div id="deviceList" class="device-list"></div></section>
-          <section class="panel security-panel"><div class="eyebrow">ACCESS POLICY</div><h3>Adaptive security</h3><div class="policy-row"><span class="policy-symbol">✓</span><div><strong>Password verification</strong><small>Required at every sign-in</small></div><span class="enabled">ON</span></div><div class="policy-row"><span class="policy-symbol">✳</span><div><strong>New-device MFA</strong><small>OTP challenge on unrecognised device</small></div><span class="enabled">ON</span></div><div class="policy-row"><span class="policy-symbol">◷</span><div><strong>Session timeout</strong><small>30-minute idle session expiry</small></div><span class="enabled">ON</span></div><div class="policy-foot">Least privilege · Verify explicitly · Protect every session</div></section>
+
+          <section class="panel" id="devices">
+            <div class="panel-heading">
+              <div>
+                <div class="eyebrow">DEVICE MANAGEMENT</div>
+                <h3>Trusted devices</h3>
+              </div>
+              <span class="subtle-tag">BYOD CONTROL</span>
+            </div>
+
+            <p class="muted small">
+              Devices you have explicitly trusted after successful OTP verification.
+            </p>
+
+            <div id="deviceList" class="device-list"></div>
+          </section>
+
+          <section class="panel security-panel">
+            <div class="eyebrow">ACCESS POLICY</div>
+            <h3>Adaptive security</h3>
+
+            <div class="policy-row">
+              <span class="policy-symbol">✓</span>
+              <div>
+                <strong>Password verification</strong>
+                <small>Required at every sign-in</small>
+              </div>
+              <span class="enabled">ON</span>
+            </div>
+
+            <div class="policy-row">
+              <span class="policy-symbol">✳</span>
+              <div>
+                <strong>New-device MFA</strong>
+                <small>OTP challenge on unrecognised device</small>
+              </div>
+              <span class="enabled">ON</span>
+            </div>
+
+            <div class="policy-row">
+              <span class="policy-symbol">◷</span>
+              <div>
+                <strong>Session timeout</strong>
+                <small>30-minute idle session expiry</small>
+              </div>
+              <span class="enabled">ON</span>
+            </div>
+
+            <div class="policy-foot">
+              Least privilege · Verify explicitly · Protect every session
+            </div>
+          </section>
+
         </div>
-        <section class="panel activity-panel" id="activity"><div class="panel-heading"><div><div class="eyebrow">RECENT EVENTS</div><h3>Security activity</h3></div><span class="subtle-tag">LATEST 8 EVENTS</span></div><div class="table-wrap"><table><thead><tr><th>DEVICE</th><th>EVENT</th><th>DETAIL</th><th>TIME (UTC)</th></tr></thead><tbody id="eventList"></tbody></table></div></section>
-        <div class="demo-warning"><strong>Security note:</strong> Verification codes are sent by email and expire after 5 minutes. This project demonstrates an authentication workflow and is not a production identity provider.</div>
+
+        <section class="panel activity-panel" id="activity">
+
+          <div class="panel-heading">
+            <div>
+              <div class="eyebrow">RECENT EVENTS</div>
+              <h3>Security activity</h3>
+            </div>
+            <span class="subtle-tag">LATEST 8 EVENTS</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>DEVICE</th>
+                  <th>EVENT</th>
+                  <th>DETAIL</th>
+                  <th>TIME (UTC)</th>
+                </tr>
+              </thead>
+              <tbody id="eventList"></tbody>
+            </table>
+          </div>
+
+        </section>
+
+        <div class="demo-warning">
+          <strong>Security note:</strong>
+          Verification codes are sent by email and expire after 5 minutes.
+          This project demonstrates an authentication workflow and is not
+          a production identity provider.
+        </div>
+
       </section>
-      <footer>CloudAuth · BIT35103 Cloud Computing Project <span>Adaptive authentication for BYOD &amp; cloud</span></footer>
+
+      <footer>
+        CloudAuth · BIT35103 Cloud Computing Project
+        <span>Adaptive authentication for BYOD &amp; cloud</span>
+      </footer>
+
     </main>
   </div>
+
+  <!-- PASSWORD VISIBILITY AND CONFIRMATION -->
+  <script>
+    // Show or hide password fields
+    document.querySelectorAll(".password-toggle").forEach(function(button) {
+      button.addEventListener("click", function() {
+        const wrapper = button.closest(".password-wrapper");
+        const passwordInput = wrapper.querySelector("input");
+
+        const isPasswordHidden = passwordInput.type === "password";
+
+        passwordInput.type = isPasswordHidden ? "text" : "password";
+
+        button.textContent = isPasswordHidden ? "Hide" : "Show";
+        button.setAttribute(
+          "aria-label",
+          isPasswordHidden ? "Hide password" : "Show password"
+        );
+        button.setAttribute("aria-pressed", String(isPasswordHidden));
+      });
+    });
+
+    // Check whether password and confirmation match
+    const registerForm = document.getElementById("register");
+    const passwordMatchMessage = document.getElementById("passwordMatchMessage");
+
+    if (registerForm) {
+      const passwordInput = registerForm.elements.namedItem("password");
+      const confirmPasswordInput = registerForm.elements.namedItem("confirmPassword");
+
+      function checkPasswordMatch() {
+        if (!confirmPasswordInput.value) {
+          confirmPasswordInput.setCustomValidity("");
+          passwordMatchMessage.textContent = "";
+          return true;
+        }
+
+        const passwordsMatch =
+          passwordInput.value === confirmPasswordInput.value;
+
+        confirmPasswordInput.setCustomValidity(
+          passwordsMatch ? "" : "Passwords do not match."
+        );
+
+        passwordMatchMessage.textContent =
+          passwordsMatch ? "" : "Passwords do not match.";
+
+        return passwordsMatch;
+      }
+
+      passwordInput.addEventListener("input", checkPasswordMatch);
+      confirmPasswordInput.addEventListener("input", checkPasswordMatch);
+
+      registerForm.addEventListener("submit", function(event) {
+        if (!checkPasswordMatch()) {
+          event.preventDefault();
+          confirmPasswordInput.reportValidity();
+        }
+      });
+    }
+  </script>
+
 </body>
 </html>

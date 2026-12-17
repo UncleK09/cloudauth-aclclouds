@@ -90,6 +90,98 @@ async function api(url, options = {}) {
 }
 
 // ========================================
+// PASSWORD SHOW / HIDE
+// ========================================
+
+document.querySelectorAll(".password-toggle").forEach(button => {
+
+  button.addEventListener("click", () => {
+
+    const wrapper = button.closest(".password-wrapper");
+    const passwordInput = wrapper.querySelector("input");
+
+    const isHidden = passwordInput.type === "password";
+
+    passwordInput.type = isHidden ? "text" : "password";
+
+    button.textContent = isHidden ? "Hide" : "Show";
+
+    button.setAttribute(
+      "aria-label",
+      isHidden ? "Hide password" : "Show password"
+    );
+
+    button.setAttribute(
+      "aria-pressed",
+      String(isHidden)
+    );
+
+  });
+
+});
+
+// ========================================
+// PASSWORD CONFIRMATION
+// ========================================
+
+const registerForm = $("register");
+
+if (registerForm) {
+
+  const passwordInput =
+    registerForm.elements.namedItem("password");
+
+  const confirmPasswordInput =
+    registerForm.elements.namedItem("confirmPassword");
+
+  const passwordMatchMessage =
+    $("passwordMatchMessage");
+
+  function checkPasswordMatch() {
+
+    if (!confirmPasswordInput.value) {
+
+      confirmPasswordInput.setCustomValidity("");
+
+      if (passwordMatchMessage) {
+        passwordMatchMessage.textContent = "";
+      }
+
+      return false;
+
+    }
+
+    const passwordsMatch =
+      passwordInput.value === confirmPasswordInput.value;
+
+    confirmPasswordInput.setCustomValidity(
+      passwordsMatch ? "" : "Passwords do not match."
+    );
+
+    if (passwordMatchMessage) {
+
+      passwordMatchMessage.textContent =
+        passwordsMatch ? "" : "Passwords do not match.";
+
+    }
+
+    return passwordsMatch;
+
+  }
+
+  passwordInput.addEventListener(
+    "input",
+    checkPasswordMatch
+  );
+
+  confirmPasswordInput.addEventListener(
+    "input",
+    checkPasswordMatch
+  );
+
+}
+
+// ========================================
 // AUTHENTICATION VIEW
 // ========================================
 
@@ -166,7 +258,6 @@ function expireSession() {
 
   stopSessionMonitor();
 
-  // Destroy server session.
   api("/api/logout", {
     method: "POST"
   }).catch(() => {});
@@ -382,6 +473,38 @@ $("register").addEventListener("submit", async e => {
 
   const formElement = e.currentTarget;
 
+  const password =
+    formElement.elements.namedItem("password").value;
+
+  const confirmPassword =
+    formElement.elements.namedItem("confirmPassword").value;
+
+  // Check whether both passwords match.
+  if (password !== confirmPassword) {
+
+    showMessage(
+      "registerMessage",
+      "Passwords do not match. Please try again."
+    );
+
+    formElement.elements.namedItem("confirmPassword").focus();
+
+    return;
+
+  }
+
+  // Check minimum password length.
+  if (password.length < 10) {
+
+    showMessage(
+      "registerMessage",
+      "Password must contain at least 10 characters."
+    );
+
+    return;
+
+  }
+
   registerSubmitting = true;
 
   const button = formElement.querySelector(
@@ -397,9 +520,14 @@ $("register").addEventListener("submit", async e => {
 
   try {
 
+    // Collect registration information.
     const formData = Object.fromEntries(
       new FormData(formElement)
     );
+
+    // Remove confirmation password.
+    // Only the actual password is sent to the server.
+    delete formData.confirmPassword;
 
     const result = await api("/api/register", {
 
@@ -432,7 +560,7 @@ $("register").addEventListener("submit", async e => {
 
     if (button) {
       button.disabled = false;
-      button.textContent = "Create Account";
+      button.textContent = "Create account →";
     }
 
   }
@@ -508,7 +636,7 @@ $("login").addEventListener("submit", async e => {
 
     if (button) {
       button.disabled = false;
-      button.textContent = "Sign In";
+      button.textContent = "Continue securely →";
     }
 
   }
@@ -542,7 +670,6 @@ $("verify").addEventListener("submit", async e => {
 
   try {
 
-    // Read form values before awaiting API.
     const formData = new FormData(formElement);
 
     const otp = String(
@@ -552,7 +679,6 @@ $("verify").addEventListener("submit", async e => {
     const trustDevice =
       formData.get("trustDevice") === "on";
 
-    // Validate six-digit OTP.
     if (!/^\d{6}$/.test(otp)) {
 
       throw new Error(
@@ -561,7 +687,6 @@ $("verify").addEventListener("submit", async e => {
 
     }
 
-    // Send OTP to server.
     await api("/api/verify-otp", {
 
       method: "POST",
@@ -573,12 +698,10 @@ $("verify").addEventListener("submit", async e => {
 
     });
 
-    // Reset form safely.
     formElement.reset();
 
     showMessage("otpMessage", "");
 
-    // Load dashboard after successful verification.
     await loadDashboard();
 
   } catch (err) {
@@ -594,7 +717,7 @@ $("verify").addEventListener("submit", async e => {
 
     if (button) {
       button.disabled = false;
-      button.textContent = "Verify Identity";
+      button.textContent = "Verify identity →";
     }
 
   }
@@ -611,23 +734,13 @@ async function loadDashboard() {
 
     const data = await api("/api/me");
 
-    // ====================================
-    // DISPLAY USER INFORMATION
-    // ====================================
-
     $("userName").textContent =
       data.user.name.split(" ")[0];
-
-    // ====================================
-    // DISPLAY TRUSTED DEVICE COUNT
-    // ====================================
 
     $("deviceCount").textContent =
       data.devices.length;
 
-    // ====================================
     // TRUSTED DEVICE MANAGEMENT
-    // ====================================
 
     $("deviceList").innerHTML = data.devices.length
 
@@ -689,9 +802,7 @@ async function loadDashboard() {
 
       `;
 
-    // ====================================
     // SECURITY ACTIVITY
-    // ====================================
 
     $("eventList").innerHTML = data.events.length
 
@@ -752,9 +863,7 @@ async function loadDashboard() {
 
       `;
 
-    // ====================================
     // REMOVE TRUSTED DEVICE
-    // ====================================
 
     document.querySelectorAll("[data-remove]").forEach(btn => {
 
@@ -798,9 +907,7 @@ async function loadDashboard() {
 
     });
 
-    // ====================================
     // DISPLAY DASHBOARD
-    // ====================================
 
     authView.classList.add("hidden");
 
@@ -808,7 +915,6 @@ async function loadDashboard() {
 
     logoutBtn.classList.remove("hidden");
 
-    // Start 15-minute inactivity monitor.
     startSessionMonitor();
 
   } catch (err) {
